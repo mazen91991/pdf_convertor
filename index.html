@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e0b1f"><title>أدوات PDF</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e0b1f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>أدوات PDF</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#0e0b1f;--card:#1a1535;--card2:#241d4a;--ink:#f4f1ff;--mut:#a79fd0;--a:#7c5cff;--b:#ff5cb8;--c:#2ee6c5}
 body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#3b1f8a55,transparent),radial-gradient(700px 500px at -10% 30%,#ff5cb833,transparent),var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.7;min-height:100vh}
@@ -25,7 +25,7 @@ label.f{display:block;margin-top:12px;font-size:13px;font-weight:700;color:var(-
 ol{list-style:none;padding:0;margin:8px 0}
 li{display:flex;gap:6px;align-items:center;padding:8px 10px;margin-bottom:6px;background:var(--card2);border-radius:12px;font-size:14px}
 li .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
-li span{flex:1;overflow-wrap:anywhere}
+li{flex-wrap:wrap}li span:not(.tw){flex:1 1 9em;min-width:0;overflow-wrap:anywhere}li button{margin-inline-start:auto}li button+button{margin-inline-start:0}
 li button{min-height:36px;min-width:36px;padding:2px 10px;font-size:14px;background:#ffffff14;border:0;border-radius:9px;color:var(--ink);cursor:pointer}
 button.go{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:16px;min-height:56px;width:100%;margin-top:16px;cursor:pointer;color:#fff;background:#ffffff14;transition:.25s}
 button.go:disabled{color:var(--mut);cursor:default}
@@ -64,10 +64,10 @@ button:focus-visible,.pick:focus-within,.card:focus-visible{outline:3px solid va
 @media(min-width:900px){main{max-width:900px}.grid{grid-template-columns:repeat(4,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
-<div class="hero"><h1>⚡ أدوات PDF</h1><p class="sub">كل حاجة بتتم على موبايلك. ملفاتك مش بتترفع لأي مكان.</p><span class="badge">بدون نت • بدون تسجيل</span></div>
+<div class="hero"><h1>⚡ أدوات PDF</h1><p class="sub">أدوات PDF سريعة وسهلة على موبايلك.</p><span class="badge">بدون نت • بدون تسجيل</span></div>
 <div class="grid" id="tabs"></div>
 <section class="panel" id="panel"></section>
-<div id="vw"><header><b id="vt"></b><button id="vx" type="button">إغلاق ✕</button></header><div id="vb"></div></div><footer>مفيش حفظ تلقائي. لو قفلت الصفحة الاختيارات بتتمسح.</footer>
+<div id="vw"><header><b id="vt"></b><button id="vx" type="button">إغلاق ✕</button></header><div id="vb"></div></div><footer><a href="privacy.html" style="color:inherit">سياسة الخصوصية</a> · <a href="#" style="color:inherit" onclick="atlasConsentSettings();return false">إعدادات الكوكيز</a></footer>
 </main>
 <script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
@@ -180,14 +180,15 @@ function out(bytes,name,type){outs.push({bytes,name,type})}
 function base(n){return n.replace(/\.[^.]+$/,'')}
 function safe(n){return n.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/\.(pdf|png)$/i,'')}
 function customName(def){const v=$('#nm')?safe($('#nm').value):'';return v||def}
-function size(n){return n>MB?(n/MB).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function size(n){return '\u2066'+(n>MB?(n/MB).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB')+'\u2069'}
+const iso=t=>'\u2068'+t+'\u2069';
 async function bytesOf(f){return new Uint8Array(await f.arrayBuffer())}
 async function loadImg(file){const url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();return {img,url}}
 async function toJpegBytes(file,maxSide=2500,q=.92){const {img,url}=await loadImg(file);const s=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));const w=c.width,h=c.height;freeCanvas(c);return {bytes:new Uint8Array(await b.arrayBuffer()),w,h}}
 async function renderPage(pdf,n,scale,type='image/jpeg',q=.8){const p=await pdf.getPage(n);const v=p.getViewport({scale});const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise;const b=await new Promise(r=>c.toBlob(r,type,q));const w=c.width,h=c.height;freeCanvas(c);p.cleanup();return {bytes:new Uint8Array(await b.arrayBuffer()),w,h}}
 let vtok=0;
 function closeView(){vtok++;if($('#vb')._io){$('#vb')._io.disconnect();$('#vb')._io=0}$('#vw').classList.remove('on');$('#vb').replaceChildren()}
-async function preview(f){const tok=++vtok;const vb=$('#vb');vb.replaceChildren();$('#vt').textContent=f.name+' • '+size(f.size);$('#vw').classList.add('on');
+async function preview(f){const tok=++vtok;const vb=$('#vb');vb.replaceChildren();$('#vt').textContent=iso(f.name)+' • '+size(f.size);$('#vw').classList.add('on');
  if(f.type.startsWith('image/')){const im=new Image();im.src=URL.createObjectURL(f);vb.append(im);return}
  const msg=document.createElement('p');msg.textContent='جاري التحميل…';vb.append(msg);
  try{const pdf=await pdfjsLib.getDocument({isEvalSupported:false,data:await bytesOf(f)}).promise;if(tok!==vtok)return;const N=pdf.numPages;const p1=await pdf.getPage(1);const v1=p1.getViewport({scale:1.4});msg.textContent=`${N} صفحة`;vb.replaceChildren();const boxes=[];
@@ -316,11 +317,11 @@ function ready(){const T=TOOLS[cur];if(files.length<(T.min||1))return false;if(T
 function hint(){const T=TOOLS[cur];if(files.length<(T.min||1))return T.min?'اختار ملفين على الأقل':'اختار ملف الأول';if(T.opt==='range'&&!ready())return 'حدد الصفحات الأول';return ''}
 function refresh(){const g=$('#go');if(!g)return;const T=TOOLS[cur],r=ready();g.disabled=!r;g.classList.toggle('ready',r);g.textContent=r?`✨ جاهز! اضغط ${T.btn}`:hint();const pk=$('#pk');if(pk)pk.classList.toggle('has',files.length>0);const nm=$('#nm');if(nm&&!nm.dataset.t)nm.placeholder=defName()}
 function defName(){const T=TOOLS[cur];if(T.def)return T.def;return files[0]?base(files[0].name)+'-'+({extract:'pages',remove:'removed',rotate:'rotated',compress:'compressed',pages:'numbered',split:'page',topng:'page',sheet:'sheet',text:'text',wm:'watermark',word:'word'}[cur]):'الاسم الافتراضي'}
-function renderList(){const ol=$('#ol');if(!ol)return;ol.replaceChildren();const T=TOOLS[cur];files.forEach((f,i)=>{const li=document.createElement('li');if(T.order){const w=document.createElement('span');w.className='tw';const im=document.createElement('img');im.className='th';im.alt='معاينة '+f.name;im.tabIndex=0;im.setAttribute('role','button');im.onkeydown=e=>{if(e.key==='Enter')preview(f)};im.onclick=()=>preview(f);makeThumb(f).then(u=>{if(u)im.src=u});w.append(im);li.append(w)}const sp=document.createElement('span');sp.innerHTML='';sp.append(document.createTextNode(`${i+1}. ${f.name}`));const fs0=document.createElement('small');fs0.className='fs';fs0.textContent=size(f.size);sp.append(fs0);li.append(sp);if(f.type.startsWith('image/')||f.type==='application/pdf'||/\.pdf$/i.test(f.name)){sp.className='nm';sp.tabIndex=0;sp.setAttribute('role','button');sp.title='اضغط لعرض الملف';sp.setAttribute('aria-label','عرض '+f.name);sp.onclick=()=>preview(f);sp.onkeydown=e=>{if(e.key==='Enter')preview(f)}}const mk=(txt,fn,dis,cls)=>{const b=document.createElement('button');b.textContent=txt;b.type='button';b.setAttribute('aria-label',{'▲':'نقل لفوق','▼':'نقل لتحت','✕':'حذف الملف'}[txt]+' '+f.name);b.disabled=dis;if(cls)b.className=cls;b.onclick=()=>{fn();outs=[];showResults();renderList();refresh()};li.append(b)};if(T.order){mk('▲',()=>{[files[i-1],files[i]]=[files[i],files[i-1]]},i===0,'mv');mk('▼',()=>{[files[i+1],files[i]]=[files[i],files[i+1]]},i===files.length-1,'mv')}mk('✕',()=>files.splice(i,1),false,'rm');ol.append(li)});refresh()}
+function renderList(){const ol=$('#ol');if(!ol)return;ol.replaceChildren();const T=TOOLS[cur];files.forEach((f,i)=>{const li=document.createElement('li');if(T.order){const w=document.createElement('span');w.className='tw';const im=document.createElement('img');im.className='th';im.alt='معاينة '+f.name;im.tabIndex=0;im.setAttribute('role','button');im.onkeydown=e=>{if(e.key==='Enter')preview(f)};im.onclick=()=>preview(f);makeThumb(f).then(u=>{if(u)im.src=u});w.append(im);li.append(w)}const sp=document.createElement('span');sp.innerHTML='';sp.append(document.createTextNode(`${i+1}. `+iso(f.name)));const fs0=document.createElement('small');fs0.className='fs';fs0.textContent=size(f.size);sp.append(fs0);li.append(sp);if(f.type.startsWith('image/')||f.type==='application/pdf'||/\.pdf$/i.test(f.name)){sp.className='nm';sp.tabIndex=0;sp.setAttribute('role','button');sp.title='اضغط لعرض الملف';sp.setAttribute('aria-label','عرض '+f.name);sp.onclick=()=>preview(f);sp.onkeydown=e=>{if(e.key==='Enter')preview(f)}}const mk=(txt,fn,dis,cls)=>{const b=document.createElement('button');b.textContent=txt;b.type='button';b.setAttribute('aria-label',{'▲':'نقل لفوق','▼':'نقل لتحت','✕':'حذف الملف'}[txt]+' '+f.name);b.disabled=dis;if(cls)b.className=cls;b.onclick=()=>{fn();outs=[];showResults();renderList();refresh()};li.append(b)};if(T.order){mk('▲',()=>{[files[i-1],files[i]]=[files[i],files[i-1]]},i===0,'mv');mk('▼',()=>{[files[i+1],files[i]]=[files[i],files[i+1]]},i===files.length-1,'mv')}mk('✕',()=>files.splice(i,1),false,'rm');ol.append(li)});refresh()}
 function showResults(){const box=$('#res');if(!box)return;box.replaceChildren();if(!outs.length)return;
  const h=document.createElement('p');h.className='info';const tot=outs.reduce((n,o)=>n+o.bytes.length,0);h.innerHTML='✅ جاهز. لسه ما نزلش. الحجم'+(outs.length>1?' الكلي':'')+': <span class="tot"></span>';h.querySelector('.tot').textContent=size(tot);box.append(h);
  const mkdl=o=>{const b=new Blob([o.bytes],{type:o.type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
- outs.forEach(o=>{const li=document.createElement('li');const sp=document.createElement('span');sp.textContent=`${o.name} • ${size(o.bytes.length)}`;const b=document.createElement('button');b.textContent='⬇️ نزّل';b.onclick=()=>mkdl(o);li.append(sp,b);box.append(li)});
+ outs.forEach(o=>{const li=document.createElement('li');const sp=document.createElement('span');sp.textContent=`${iso(o.name)} • ${size(o.bytes.length)}`;const b=document.createElement('button');b.textContent='⬇️ نزّل';b.onclick=()=>mkdl(o);li.append(sp);if(o.type==='application/pdf'||(o.type||'').startsWith('image/')){const v=document.createElement('button');v.textContent='👁️ عرض';v.type='button';v.onclick=()=>preview(new File([o.bytes],o.name,{type:o.type}));li.append(v)}li.append(b);box.append(li)});
  if(outs.length>1){const all=document.createElement('button');all.className='go ready';all.textContent='⬇️ نزّل الكل ('+outs.length+')';all.onclick=async()=>{for(const o of outs){mkdl(o);await new Promise(r=>setTimeout(r,400))}};box.append(all);const z=document.createElement('button');z.className='go ready';z.id='zipb';z.textContent='🗜️ نزّل الكل في ملف ZIP واحد (أنسب لو الملفات كتير)';z.onclick=()=>{const zb=makeZip(outs);mkdl({bytes:zb,name:(outs[0].name.replace(/-\d+\.[^.]+$/,'')||'atlas')+'.zip',type:'application/zip'})};box.append(z)}}
 function addRange(f='',t=''){const d=document.createElement('div');d.className='rg';d.innerHTML='<label class="f">من صفحة<input class="fr" type="number" min="1" inputmode="numeric"></label><label class="f">لحد صفحة<input class="to" type="number" min="1" inputmode="numeric"></label><button type="button" aria-label="حذف النطاق">✕</button>';d.querySelector('.fr').value=f;d.querySelector('.to').value=t;d.querySelectorAll('input').forEach(e=>e.oninput=()=>{outs=[];showResults();st('');refresh()});d.querySelector('button').onclick=()=>{if(document.querySelectorAll('.rg').length>1){d.remove();outs=[];showResults();refresh()}};$('#rngs').append(d)}
 async function onPick(T){if(T.opt==='range'&&files[0]){try{const d=await loadPdf(files[0]);pageCount=d.getPageCount();$('#pc').textContent=`الملف فيه ${pageCount} صفحة`;const first=document.querySelector('.rg');if(first&&!first.querySelector('.fr').value){first.querySelector('.fr').value=1;first.querySelector('.to').value=pageCount}}catch(e){pageCount=0;$('#pc').textContent='';st(friendly(e,files[0].name),'e')}}refresh()}
@@ -346,4 +347,44 @@ refresh()}
 $('#vx').onclick=closeView;$('#vw').onclick=e=>{if(e.target.id==='vw')closeView()};cur='imgs';renderTabs();renderPanel();
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#vw').classList.contains('on'))closeView()});$('#vw').setAttribute('role','dialog');$('#vw').setAttribute('aria-modal','true');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script><script>
+/* ===== Atlas analytics + consent (opt-in). Nothing loads from Google until the visitor presses "قبول". ===== */
+(function(){
+var GA_ID='G-3HHSQMMV9X'; /* <-- ضع هنا Measurement ID بتاعك من Google Analytics (يبدأ بـ G-) */
+var KEY='atlas-consent-v1',loaded=false;
+function valid(){return /^G-[A-Z0-9]{6,}$/.test(GA_ID)&&GA_ID!=='G-XXXXXXXXXX'}
+function get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+function put(c){try{localStorage.setItem(KEY,JSON.stringify({c:c,t:Date.now()}))}catch(e){}}
+function track(name,p){if(loaded&&window.gtag)window.gtag('event',name,p||{})}
+function load(){
+ if(loaded||!valid()||!navigator.onLine)return;loaded=true;
+ window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
+ window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+ window.gtag('js',new Date());
+ window.gtag('consent','update',{analytics_storage:'granted'}); /* تحليلات فقط، من غير إعلانات */
+ window.gtag('config',GA_ID,{allow_google_signals:false,allow_ad_personalization_signals:false});
+ var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(s)}
+function clearGA(){try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(n==='_ga'||n.indexOf('_ga_')===0){['',' ;domain='+location.hostname].forEach(function(d){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+d})}})}catch(e){}}
+var box;
+function hide(){if(box){box.remove();box=null}}
+function show(){
+ if(box)return;box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-label','الموافقة على الكوكيز');
+ box.style.cssText='position:fixed;inset-inline:8px;bottom:8px;z-index:99999;max-width:480px;margin:0 auto;background:#1a1535;color:#f4f1ff;border:1px solid #7c5cff55;border-radius:12px;padding:8px 10px;font:12px/1.5 Tahoma,Arial,sans-serif;box-shadow:0 4px 16px #0008;direction:rtl;display:flex;align-items:center;gap:8px';
+ box.innerHTML='<div style="flex:1">بنستخدم الكوكيز لتحسين الموقع. <a href="privacy.html" style="color:#2ee6c5">التفاصيل</a></div><div style="display:flex;gap:6px"></div>';
+ var row=box.lastChild;
+ function btn(t,c){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='font:inherit;font-weight:700;padding:6px 14px;border-radius:8px;border:1px solid #7c5cff;background:#241d4a;color:#f4f1ff;cursor:pointer';b.onclick=function(){put(c);hide();if(c==='yes')load();else clearGA()};return b}
+ row.append(btn('قبول','yes'),btn('رفض','no'));document.body.appendChild(box)}
+window.atlasConsentSettings=function(){hide();show()};
+var c=get();
+if(c&&c.c==='yes')load();else if(!c)show();
+document.addEventListener('click',function(e){
+ var t=e.target.closest&&e.target.closest('.card,#go,button');if(!t)return;
+ var tool=(document.querySelector('.card.on')||{}).textContent||'';tool=tool.replace(/\s+/g,' ').trim().slice(0,40);
+ if(t.classList.contains('card'))track('tool_select',{tool:t.textContent.replace(/\s+/g,' ').trim().slice(0,40)});
+ else if(t.id==='go')track('run_tool',{tool:tool});
+ else if(/^⬇️ نزّل/.test(t.textContent))track('download_click',{tool:tool});
+ else if(/^👁️/.test(t.textContent))track('view_click',{tool:tool});
+},true);
+})();
 </script></body></html>
