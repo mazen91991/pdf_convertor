@@ -1,4 +1,4 @@
-const VER='atlas-v7';
+const VER='atlas-v12';
 // Only files that exist in the single-file build. Each one is cached on its own, so a missing file can never fail the install.
 const FILES=['./','index.html','privacy.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))).then(()=>self.skipWaiting()))});
